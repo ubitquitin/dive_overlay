@@ -27,11 +27,33 @@ local function tileShapeData(corners, shape, edgeOpacity, fillOpacity)
     return data
 end
 
+-- Computes the tile's corner vertices if it has none or the height offset
+-- setting changed since they were computed, and clears tile.shape so its
+-- shape data is rebuilt from them.
+local function syncCorners(tile)
+    local heightOffset = persist.settings.heightOffset
+    if tile.corners and tile.heightOffset == heightOffset then return end
+
+    local coord = tile.coord
+    local corners = geometry.tileCorners(coord.x, coord.z, coord.level)
+
+    -- if we couldn't figure out the tile corner heights, leave the tile as it is
+    if not corners then return end
+
+    tile.corners, tile.heightOffset, tile.shape = corners, heightOffset, nil
+end
+
+-- Applies the ignore depth setting to instance if it differs.
+local function syncIgnoreDepth(instance)
+    local ignoreDepth = persist.settings.ignoreDepth
+    if instance.ignoreDepth ~= ignoreDepth then instance.ignoreDepth = ignoreDepth end
+end
+
 -- Attach a ShapeInstance from the pool and information about the tile coord
 -- to the passed-in active_tile reference
 local function createTileInstance(tile)
     local coord = tile.coord
-    tile.corners = tile.corners or geometry.tileCorners(coord.x, coord.z, coord.level)
+    syncCorners(tile)
     if not tile.corners then return false end
 
     local instance = tilePool:take()
@@ -107,27 +129,35 @@ function M.setTile(tile, colour, shape)
         tile.instance, tile.colour, tile.shape = nil, nil, nil
     end
 
-    if not tile.instance then
-        if colour == nil or not createTileInstance(tile) then return end
+    -- Hide the tile. A tile with a colour always has an instance.
+    if colour == nil then
+        if tile.colour ~= nil then
+            tile.instance.visible = false
+            tile.colour = nil
+        end
+        return
     end
+
+    if not tile.instance and not createTileInstance(tile) then return end
+
+    syncIgnoreDepth(tile.instance)
+    syncCorners(tile)
 
     -- Only set tile shape data if the tile changed
     local edgeOpacity, fillOpacity = persist.settings.edgeOpacity, persist.settings.fillOpacity
-    if colour ~= nil and (
-            tile.shape ~= shape or
-            tile.edgeOpacity ~= edgeOpacity or
-            tile.fillOpacity ~= fillOpacity
-        ) then
+    if tile.shape ~= shape or
+        tile.edgeOpacity ~= edgeOpacity or
+        tile.fillOpacity ~= fillOpacity then
         local data = tileShapeData(tile.corners, shape, edgeOpacity, fillOpacity)
         if not tile.instance:SetShapeData(data) then return end
         tile.shape, tile.edgeOpacity, tile.fillOpacity = shape, edgeOpacity, fillOpacity
     end
 
     -- Only set tile colour if it has changed (tile is now in surge/escape path,
-    -- or is no longer reachable with dive, or the color preferences just changed)
+    -- or the color preferences just changed)
     if tile.colour == colour then return end
-    tile.instance.visible = colour ~= nil
-    if colour ~= nil then tile.instance.colour = colour end
+    tile.instance.visible = true
+    tile.instance.colour = colour
     tile.colour = colour
 end
 
@@ -146,6 +176,8 @@ function M.setTileArrow(tile, show)
         tile.arrow = createArrowInstance(tile)
         if not tile.arrow then return end
     end
+
+    syncIgnoreDepth(tile.arrow)
 
     if tile.arrowAngle ~= tile.facing then
         tile.arrowAngle = tile.facing

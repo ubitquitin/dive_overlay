@@ -32,7 +32,7 @@ function M.drawTile(x, z, plane, colour)
         shapeLines = LINES,
         shapeTris = TRIS,
         translation = Vector3.new(centreX, 0, centreZ),
-        ignoreDepth = true,
+        ignoreDepth = persist.settings.ignoreDepth,
         lineWidth = 3
     }
 end

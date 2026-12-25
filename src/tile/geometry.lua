@@ -2,12 +2,11 @@
 -- terrain-following corner vertices, and tile shapes.
 -- Based on https://github.com/PrettyRS/tilemarkers/blob/main/src/draw.lua
 
+local persist = require("src/settings/persist")
+
 local M = {}
 
 M.TILE_SIZE = 512 -- World units per tile
-
--- Raises overlays slightly above the terrain.
-local GROUND_OFFSET = 30
 
 -- Tile shapes are a bitmask of outline edges plus the fill. Corners are
 -- the outline vertex indices, north is up:
@@ -82,8 +81,8 @@ end
 --
 -- Terrain height is sampled independently at each corner so the overlay
 -- follows sloped ground. Sampling stops just inside the tile boundary to
--- avoid reading a neighbouring tile. The outline sits one unit above the
--- fill.
+-- avoid reading a neighbouring tile. The fill is raised above the terrain
+-- by the height offset setting, and the outline sits one unit above the fill.
 --
 -- Returns nil if any of the four terrain heights are unavailable.
 function M.tileCorners(x, z, plane)
@@ -94,7 +93,7 @@ function M.tileCorners(x, z, plane)
     local ne = M.groundHeight(plane, x1, z1)
     local nw = M.groundHeight(plane, x0, z1)
     if not (sw and se and ne and nw) then return nil end
-    local bias = GROUND_OFFSET
+    local bias = persist.settings.heightOffset
     local outlineBias = bias + 1
     return {
         Vector3.new(-250, sw + outlineBias, -250),
