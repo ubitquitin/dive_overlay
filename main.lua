@@ -43,6 +43,11 @@ Event.SettingsLayerReady.Subscribe("diveOverlaySettings", function(event)
     settingsUi.buildSettings(event.component)
 end)
 
+-- Populate the native Plugin Hub content layer opened by the ribbon button.
+Event.ContentLayerReady.Subscribe("diveOverlayContent", function(event)
+    settingsUi.buildContent(event.component)
+end)
+
 -- Runs debounced calls, such as settings changes from sliders.
 Event.Logic.Subscribe("diveOverlayDebounce", debouncer.onLogic)
 
@@ -312,6 +317,7 @@ function PluginShutdown()
     settingsUi.destroy()
 
     Event.SettingsLayerReady.Unsubscribe("diveOverlaySettings")
+    Event.ContentLayerReady.Unsubscribe("diveOverlayContent")
     Event.Logic.Unsubscribe("diveOverlayDebounce")
     Event.Draw.Unsubscribe('bladedDiveTiles')
     Event.MiniMenuReady.Unsubscribe("diveCursorCheck")

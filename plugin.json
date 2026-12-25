@@ -3,7 +3,7 @@
   "version": "1.0.3",
   "contactEmailAddress": "khopkar.rohan@gmail.com",
   "hasSettingsIcon": true,
-  "hasRibbonIcon": false,
+  "hasRibbonIcon": true,
   "requiredDependencies": {
     "prettyui": 6398181
   },
