@@ -9,6 +9,7 @@ local SETTINGS_KEY = "diveOverlaySettings"
 
 local DEFAULT_SETTINGS = {
     diveMode = "all",
+    showDive = true,
     showSurge = true,
     showEscape = true,
     showArrows = false,
@@ -21,6 +22,8 @@ local DEFAULT_SETTINGS = {
     escapeColour = 0x008000FF,
     edgeOpacity = 29, -- Edge alpha as a percentage of the color picker's alpha
     fillOpacity = 6, -- Fill alpha as a percentage of the color picker's alpha
+    ignoreDepth = true, -- Draw overlays in front of scenery
+    heightOffset = 30, -- World units overlays are raised above the terrain
 }
 
 local function loadSettings()
@@ -48,13 +51,13 @@ local function loadSettings()
     -- Validate the selected mode.
     if settings.diveMode ~= "all"
         and settings.diveMode ~= "perimeter"
-        and settings.diveMode ~= "edges"
-        and settings.diveMode ~= "none" then
+        and settings.diveMode ~= "edges" then
         settings.diveMode = "all"
     end
 
     settings.edgeOpacity = math.max(0, math.min(100, settings.edgeOpacity))
     settings.fillOpacity = math.max(0, math.min(100, settings.fillOpacity))
+    settings.heightOffset = math.max(0, math.min(100, settings.heightOffset))
 
     return settings
 end
@@ -79,6 +82,7 @@ end
 function M.resetSettings()
     debouncer.cancel("edgeOpacity")
     debouncer.cancel("fillOpacity")
+    debouncer.cancel("heightOffset")
 
     for key, default in pairs(DEFAULT_SETTINGS) do
         M.settings[key] = default
@@ -96,6 +100,14 @@ function M.setOpacity(key, value)
     if type(value) ~= "number" then return end
 
     M.settings[key] = math.max(0, math.min(100, value))
+    M.saveSettings()
+end
+
+-- Sets the height overlays are raised above the terrain and persists it.
+function M.setHeightOffset(value)
+    if type(value) ~= "number" then return end
+
+    M.settings.heightOffset = math.max(0, math.min(100, value))
     M.saveSettings()
 end
 

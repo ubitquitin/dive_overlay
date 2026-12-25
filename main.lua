@@ -179,7 +179,7 @@ Event.Draw.Subscribe("bladedDiveTiles", function(drawEvent)
     -- Grab the dive tile render mode from plugin settings
     local mode = settings.diveMode
     -- edgesMode renders only the outer edges of the tile and no fill
-    local edgesMode = mode == "edges"
+    local edgesMode = settings.showDive and mode == "edges"
 
     -- Hover tile: the Dive destination under the cursor while the Dive cursor is active.
     -- This block of code calculates the angle and tile to fill when in "Hover mode".
@@ -244,7 +244,7 @@ Event.Draw.Subscribe("bladedDiveTiles", function(drawEvent)
         local reachable = activeTiles.isReachable(tile)
         local hoverVisible = settings.showHover
             and reachable and tile == hoverTile
-        local diveVisible = reachable
+        local diveVisible = settings.showDive and reachable
             and (
                 mode == "all"
                 or (mode == "perimeter" and tile.perimeterEdges ~= nil)

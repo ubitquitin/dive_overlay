@@ -32,9 +32,42 @@ local COLOUR_PICKERS = {
     { kind = "escape", label = "Escape" },
 }
 
+---@class SettingsCheckbox
+---@field text string
+---@field key string Name of the boolean setting the checkbox toggles.
+
+-- Adds a group of checkboxes to host, each toggling a boolean setting.
+---@param host SettingsHost
+---@param checkboxes SettingsCheckbox[]
+local function addCheckboxes(host, checkboxes)
+    local options = {}
+    for i, checkbox in ipairs(checkboxes) do
+        options[i] = { text = checkbox.text, value = checkbox.key, selected = settings[checkbox.key] }
+    end
+
+    host:AddCheckboxButton(options, {
+        onChange = function(_, _, changed, selected)
+            if type(settings[changed]) ~= "boolean" then return end
+            settings[changed] = selected
+            persist.saveSettings()
+        end,
+    })
+end
+
 -- Settings sections in display order.
 ---@type SettingsSection[]
 local SECTIONS = {
+    {
+        title = "Overlays",
+        simple = true,
+        build = function(host)
+            addCheckboxes(host, {
+                { text = "Surge tiles",  key = "showSurge" },
+                { text = "Escape tiles", key = "showEscape" },
+                { text = "Dive tiles",   key = "showDive" },
+            })
+        end,
+    },
     {
         title = "Dive tiles",
         build = function(host)
@@ -42,7 +75,6 @@ local SECTIONS = {
                 { text = "All diveable tiles",   value = "all" },
                 { text = "Outer perimeter only", value = "perimeter" },
                 { text = "Perimeter edges only", value = "edges" },
-                { text = "None",                 value = "none" },
             }, {
                 selectedValue = settings.diveMode,
                 onChange = function(_, value)
@@ -50,44 +82,31 @@ local SECTIONS = {
                     persist.saveSettings()
                 end,
             })
-            host:AddCheckboxButton({
-                { text = "Hover tile", value = "hover", selected = settings.showHover },
-            }, {
-                onChange = function(_, _, changed, selected)
-                    if changed ~= "hover" then return end
-                    settings.showHover = selected
-                    persist.saveSettings()
-                end,
+            addCheckboxes(host, {
+                { text = "Hover tile",               key = "showHover" },
+                { text = "Dive facing arrows",       key = "showArrows" },
+                { text = "Hide dive tiles behind",   key = "hideBehind" },
+                { text = "Surge follows Hover Tile", key = "surgeFollowsHover" },
             })
         end,
     },
     {
-        title = "Overlays",
-        simple = true,
+        title = "Tile appearance",
         build = function(host)
-            host:AddCheckboxButton({
-                { text = "Surge tiles",              value = "surge",             selected = settings.showSurge },
-                { text = "Escape tiles",             value = "escape",            selected = settings.showEscape },
-                { text = "Dive facing arrows",       value = "arrows",            selected = settings.showArrows },
-                { text = "Hide dive tiles behind",   value = "behind",            selected = settings.hideBehind },
-                { text = "Surge follows Hover Tile", value = "surgeFollowsHover", selected = settings.surgeFollowsHover },
-            }, {
-                onChange = function(_, _, changed, selected)
-                    if changed == "surge" then
-                        settings.showSurge = selected
-                    elseif changed == "escape" then
-                        settings.showEscape = selected
-                    elseif changed == "arrows" then
-                        settings.showArrows = selected
-                    elseif changed == "behind" then
-                        settings.hideBehind = selected
-                    elseif changed == "surgeFollowsHover" then
-                        settings.surgeFollowsHover = selected
-                    else
-                        return
-                    end
+            addCheckboxes(host, {
+                { text = "Ignore depth", key = "ignoreDepth" },
+            })
 
-                    persist.saveSettings()
+            host:AddText("Height offset")
+            host:AddSlider({
+                min = 0,
+                max = 100,
+                step = 1,
+                value = settings.heightOffset,
+                onChange = function(_, value)
+                    debouncer.debounce("heightOffset", 0.2, function()
+                        persist.setHeightOffset(value)
+                    end)
                 end,
             })
         end,
@@ -95,7 +114,7 @@ local SECTIONS = {
     {
         title = "Tile opacity",
         build = function(host)
-            host:AddText("Edge opacity (%)")
+            host:AddText("Edge opacity")
             host:AddSlider({
                 min = 0,
                 max = 100,
@@ -108,7 +127,7 @@ local SECTIONS = {
                 end,
             })
 
-            host:AddText("Fill opacity (%)")
+            host:AddText("Fill opacity")
             host:AddSlider({
                 min = 0,
                 max = 100,
@@ -127,7 +146,6 @@ local SECTIONS = {
         build = function(host)
             local pickers = {}
             for _, entry in ipairs(COLOUR_PICKERS) do
-                host:AddText(entry.label)
                 pickers[#pickers + 1] = host:AddColourPicker({
                     value = settings[entry.kind .. "Colour"],
                     alphaSlider = true,
@@ -136,6 +154,7 @@ local SECTIONS = {
                         persist.setColour(entry.kind, value)
                     end,
                 })
+                host:AddText({ text = entry.label, inline = true })
             end
 
             -- Closes the colour picker popups, which live outside host.
